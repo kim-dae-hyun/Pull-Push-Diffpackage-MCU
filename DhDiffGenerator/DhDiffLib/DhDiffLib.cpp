@@ -14,7 +14,7 @@ V1.0 : 2017.11.21 first create
 #include "..\bzlib\bzlib.h"
 
 #define MAX_MISMATCH_CNT	(DATA_TYPE)(sizeof(DATA_TYPE)+1)
-#define MINIMUN_MATCH_CNT	(DATA_TYPE)(sizeof(DATA_TYPE)+sizeof(DATA_TYPE)+1)    // Fragment Data 보다는 커야 한다..
+#define MINIMUN_MATCH_CNT	(DATA_TYPE)(sizeof(DATA_TYPE)+sizeof(DATA_TYPE)+1)    // Minimum match length needed to make fragment data worthwhile.
 #define FRAG_DATA_HEAD_LEN	  (DATA_TYPE)(sizeof(DATA_TYPE)+sizeof(DATA_TYPE))//( (unsigned int) &( ((DataFragSaveType *) 0)->DataArr ) ) 
 #define MINIMUM_DISTANCE_FRAG_DATA	(DATA_TYPE)(DATA_TYPE)(sizeof(DATA_TYPE)+sizeof(DATA_TYPE)+1)
 #define BASE_IMG_WINDOW_SIZE	(DATA_TYPE)(MINIMUM_DISTANCE_FRAG_DATA + MAX_MISMATCH_CNT)
@@ -75,7 +75,7 @@ int OverlappedCompare(const void *arg1, const void *arg2)
 {
 	const MatachedDataType *data1 = (const MatachedDataType*)arg1;
 	const MatachedDataType *data2 = (const MatachedDataType*)arg2;
-	///TODO...bsearch 알고리즘을 적용 하는 방안..
+	/// TODO: Add a proper overlap comparison if this helper is used with bsearch.
 	return 0;
 }
 
@@ -462,7 +462,7 @@ boolean DhDiffLib::SaveFile(char* PathStr, unsigned char *pBuf, int len)
 
 void DhDiffLib::my_memfind(void(__cdecl *progressfunc)(int percent))
 {
-	DATA_TYPE i; //s1과 s2를 비교할 때 서로 같은 문자열의 개수를 저장할 변수
+	DATA_TYPE i; // Base-image scan offset.
 	DATA_TYPE j;
 	DATA_TYPE k;
 	DATA_TYPE mismatchcnt;
@@ -471,7 +471,7 @@ void DhDiffLib::my_memfind(void(__cdecl *progressfunc)(int percent))
 	DATA_TYPE fragDataTotalLength;
 	DATA_TYPE fragdatalen;
 	DATA_TYPE MatchedDataLenBetweenFragDatas;
-	DATA_TYPE MatchedDataLenBetweenFragDatasAvailable;  //frag 데이타 사이의 matched 데이타 길이가 0보다 크고 3보다 작은 경우이다..
+	DATA_TYPE MatchedDataLenBetweenFragDatasAvailable;  // Matched bytes available between fragment ranges.
 
 
 
@@ -504,7 +504,7 @@ void DhDiffLib::my_memfind(void(__cdecl *progressfunc)(int percent))
 
 	DataFragOneByteListHead = DataFragOneByteListCur = NULL;
 
-	for (k = 0; k < newbin_len - MINIMUN_MATCH_CNT;) //미자막 남은 길이가 MINIMUN_MATCH_CNT 이하이면 의미 없음..
+	for (k = 0; k < newbin_len - MINIMUN_MATCH_CNT;) // Skip positions with fewer than the minimum match bytes remaining.
 	{
 		if (progressfunc)
 			progressfunc(k / (newbin_len + newbin_len/10) * 100);
@@ -512,52 +512,52 @@ void DhDiffLib::my_memfind(void(__cdecl *progressfunc)(int percent))
 		MatchedCnt = 0;
 
 		ZeroMemory(&MatchedData, sizeof(MatachedDataType));
-		for (i = 0; i < basebin_len - MINIMUN_MATCH_CNT;) ////미자막 남은 길이가 MINIMUN_MATCH_CNT 이하이면 의미 없음..
+		for (i = 0; i < basebin_len - MINIMUN_MATCH_CNT;) // Skip positions with fewer than the minimum match bytes remaining.
 		{
 			mismatchcnt = 0;
 			fragDataCnt = 0;
 			fragDataTotalLength = 0;
 
-			if (*(pBaseBinBuf + i) == *(pNewBinBuf + k)) //검색어의 첫글자와 검색대상의 문자가 서로 같으면
+			if (*(pBaseBinBuf + i) == *(pNewBinBuf + k)) // Start matching when the first bytes are equal.
 			{
-				//검색대상과 검색어가 일치하는 길이 만큼 i증가
+				// Compare the candidate sequences starting at offsets i and k.
 				j = 0;
 				while (1)
 				{
 					j++;
 					if (*(pBaseBinBuf + i + j) != *(pNewBinBuf + k + j))
 					{
-						if (j < MINIMUN_MATCH_CNT) //최초 MINIMUN_MATCH_CNT 이상 하지 않으면 다음 데이타로 넘긴다.
+						if (j < MINIMUN_MATCH_CNT) // Discard candidates shorter than the minimum match length.
 						{
 							break;
 						}
 						mismatchcnt++;
-						if (mismatchcnt >= MAX_MISMATCH_CNT)//연속 3개가 다른 경우.. 하지만 frag 데이타는 2개만 저장되어 있다.. 즉 3개가 틀린 경우 처음 부분이다..
+						if (mismatchcnt >= MAX_MISMATCH_CNT) // End the candidate after too many mismatches.
 						{
-							if (DataFragOneByteListCur) //이전에 저장한 frage 데이타가 있을 경우..( 당연히 있겠지.. 3개다 연속 틀린 경우에만 들어오니까..)
+							if (DataFragOneByteListCur) // Adjust any fragment range accumulated for this candidate.
 							{
-								if (DataFragOneByteListCur->len < MAX_MISMATCH_CNT) //frag데이타의 길이가 3 이하인 경우.즉 1, 2 인 경우 이전 frage 데이타 를 삭제 한다..
+								if (DataFragOneByteListCur->len < MAX_MISMATCH_CNT) // Discard a fragment range shorter than the mismatch window.
 								{
-									fragDataTotalLength -= DataFragOneByteListCur->len; // 전체 frage 데이타의 길이는 이전에 저장한 frag 데이타 만큼 제거 왜냐하면 삭제할 거니까..
+									fragDataTotalLength -= DataFragOneByteListCur->len; // Remove its bytes from the total fragment length.
 
-									fragDataCnt--; //삭제 할 거니까.. cnt 값도 1 줄인다..
-									delete DataFragOneByteListCur->pData;  //삭제..
-									delete DataFragOneByteListCur; //삭제 함..
+									fragDataCnt--; // Decrement the fragment-range count.
+									delete DataFragOneByteListCur->pData; // Release the fragment data buffer.
+									delete DataFragOneByteListCur; // Release the fragment range.
 									DataFragOneByteListCur = NULL;
 									if (DataFragOneByteListPrev)
 										DataFragOneByteListPrev->pNext = NULL;
-									else //cur 이 head 라는 의미임..cur(head)을 지웠으니.. head는 null로 해줘야 함..
+									else // The current range is the head; clear the list.
 										DataFragOneByteListHead = NULL;
 								}
-								else //이전 frag 데이터의 길이가 3 이상인 경우.. 즉 이전 이전 frag 데이타와  3개(실제 저장은 2byte만 되어 있는) 연속 틀린 frag데이타(를 서로 연결 시킨 경우임..
+								else // Trim trailing bytes covered by the mismatch window.
 								{
-									DataFragOneByteListCur->len -= (MatchedDataLenBetweenFragDatasAvailable + MAX_MISMATCH_CNT - 1); //이전 이전 frag 데이타에서 frag로 취급했던 matched 데이터의 길이를 빼준고 2bye를 빼준다..
-									fragDataTotalLength -= (MatchedDataLenBetweenFragDatasAvailable + MAX_MISMATCH_CNT - 1); //전체 frag 데이타의 길이도 같이 줄여준다..
+									DataFragOneByteListCur->len -= (MatchedDataLenBetweenFragDatasAvailable + MAX_MISMATCH_CNT - 1); // Exclude bytes now covered by the match.
+									fragDataTotalLength -= (MatchedDataLenBetweenFragDatasAvailable + MAX_MISMATCH_CNT - 1); // Update the total fragment length.
 								}
 							}
 							break;
 						}
-						//중간에 다른 Frag 데이타 저장하기..
+						// Start a fragment range for the differing bytes.
 						if (DataFragOneByteListHead == NULL)
 						{
 							DataFragOneByteListHead = new DataFragLinkType;
@@ -573,7 +573,7 @@ void DhDiffLib::my_memfind(void(__cdecl *progressfunc)(int percent))
 							MatchedDataLenBetweenFragDatasAvailable = 0;
 							fragDataTotalLength++;
 						}
-						else if (DataFragOneByteListCur->Address + DataFragOneByteListCur->len + MINIMUM_DISTANCE_FRAG_DATA <= k + j) //연결되어 있지 않으면..
+						else if (DataFragOneByteListCur->Address + DataFragOneByteListCur->len + MINIMUM_DISTANCE_FRAG_DATA <= k + j) // Start a new range when the gap justifies a separate fragment.
 						{
 							DataFragOneByteListPrev = DataFragOneByteListCur;
 							DataFragOneByteListCur->pNext = new DataFragLinkType;
@@ -588,12 +588,12 @@ void DhDiffLib::my_memfind(void(__cdecl *progressfunc)(int percent))
 							MatchedDataLenBetweenFragDatasAvailable = 0;
 							fragDataTotalLength++;
 						}
-						else //연결되어 있는 경우는 2가지가 있다.. 중간에 matched 데이타가 있으나, frag데이타 같의 거리가 가까운 경우, frag데이타가 연속 붙어 있는 경우..
+						else // Extend the current range across a short gap between differing bytes.
 						{
-							MatchedDataLenBetweenFragDatas = k + j - (DataFragOneByteListCur->Address + DataFragOneByteListCur->len); //이전 frag데이타의 끝지점과, 현재 저장할 frage 데이타의 위치 차이 , 이부분은 사실상 matched data 이다..
-							if (MatchedDataLenBetweenFragDatas > 0 ) //0보다 큰 경우는 진짜 matched 데이타를 frag데이타를 취급한 경우이다.. 이 데이타는 마지막에 데이타 길이 조정할때 사용 되므로 0 이상의 값은 저장하고 있어야 함..
+							MatchedDataLenBetweenFragDatas = k + j - (DataFragOneByteListCur->Address + DataFragOneByteListCur->len); // Count matching bytes between the current range and this mismatch.
+							if (MatchedDataLenBetweenFragDatas > 0) // Preserve the matching bytes included in the extended range.
 								MatchedDataLenBetweenFragDatasAvailable = MatchedDataLenBetweenFragDatas; 
-							fragdatalen = MatchedDataLenBetweenFragDatas + 1; //matched 데이터를 frag로 취급하고, 새로은 frag 데이타를 추가한다..
+							fragdatalen = MatchedDataLenBetweenFragDatas + 1; // Include the gap and the differing byte in the fragment.
 							DataFragOneByteListCur->pData = (unsigned char*)realloc(DataFragOneByteListCur->pData, DataFragOneByteListCur->len + fragdatalen);
 							memcpy(DataFragOneByteListCur->pData + DataFragOneByteListCur->len, (unsigned char*)(pNewBinBuf + k + j - MatchedDataLenBetweenFragDatas), fragdatalen);
 							DataFragOneByteListCur->len += fragdatalen;
@@ -620,9 +620,9 @@ void DhDiffLib::my_memfind(void(__cdecl *progressfunc)(int percent))
 						j += MAX_MISMATCH_CNT;
 						break;
 					}
-				}//while(1)
+				}// while (1)
 
-				if (j >= BASE_IMG_WINDOW_SIZE)//
+				if (j >= BASE_IMG_WINDOW_SIZE)
 				{
 					MatchedCnt++;
 
@@ -637,7 +637,7 @@ void DhDiffLib::my_memfind(void(__cdecl *progressfunc)(int percent))
 					}
 					pSubItemList->pSub = NULL;
 
-					pSubItemList->MatchedLength = j - MAX_MISMATCH_CNT + 1 ;//일치된 데이타 길이..연속 3개 틀린 경우를 포함 하므로.. 이를 제거하고, 1을 더한다..
+					pSubItemList->MatchedLength = j - MAX_MISMATCH_CNT + 1; // Exclude the trailing mismatch window from the match length.
 					pSubItemList->SourceOffset = i;
 					pSubItemList->TargetOffset = k;
 					pSubItemList->OriginalLen = j - MAX_MISMATCH_CNT + 1;
@@ -649,10 +649,10 @@ void DhDiffLib::my_memfind(void(__cdecl *progressfunc)(int percent))
 					DataFragOneByteListHead = NULL;
 					DataFragOneByteListCur = NULL;
 					i += (j - MAX_MISMATCH_CNT + 1);
-				}//if (j >= BASE_IMG_WINDOW_SIZE + MAX_MISMATCH_CNT)//
+				}// if (j >= BASE_IMG_WINDOW_SIZE)
 				else
 				{
-					while (DataFragOneByteListHead) //
+					while (DataFragOneByteListHead)
 					{
 						DataFragOneByteListTemp = DataFragOneByteListHead;
 						DataFragOneByteListHead = DataFragOneByteListHead->pNext;
@@ -663,13 +663,13 @@ void DhDiffLib::my_memfind(void(__cdecl *progressfunc)(int percent))
 					DataFragOneByteListCur = NULL;
 					i++;
 				}
-			}//if (*(pBaseBinBuf + i) == *(pNewBinBuf + k)) //검색어의 첫글자와 검색대상의 문자가 서로 같으면
+			}// if the first bytes of the candidate sequences match
 			else
 				i++;
 		}
 		CalculateScoreAndSelectMaxScore(&MatchedData);
 
-		if (MatchedData.Score> 0)//All Defag로 할지 Matched 데이타를 쓸지 결정하고, Defag데이타를 정리한다.	//	if (MatchedData.MatchedLength > BASE_IMG_WINDOW_SIZE + MAX_MISMATCH_CNT)//
+		if (MatchedData.Score > 0) // Keep matches that reduce the encoded package size.
 		{
 			if (MatchedData.TargetOffset < MatchedData.SourceOffset)
 			{
@@ -866,7 +866,7 @@ int DhDiffLib::CalCulateScoreItem(MatachedDataType *pMatchedData)
 	AllFragDataLen = FRAG_DATA_HEAD_LEN + pMatchedData->MatchedLength;
 	CombineDataLen = sizeof(DataShiftSaveType) + Partialfragdatalen;
 
-	return AllFragDataLen - CombineDataLen; //Matched Data를 활용할 경우 All Frag로 덮어 쓰는 경우 보다 이득을 보는 Byte 수..
+	return AllFragDataLen - CombineDataLen; // Bytes saved by encoding this match as a shift.
 }
 
 MatachedDataType* DhDiffLib::DeleteOverlappedList(MatachedDataType *pWriteList, MatachedDataType *pOverlappedList)
@@ -880,13 +880,13 @@ MatachedDataType* DhDiffLib::DeleteOverlappedList(MatachedDataType *pWriteList, 
 	wMatchedData = pWriteList;
 	wMatchedDataPrev = NULL;
 
-	while (wMatchedData)	//먼저 불필요한 pWriteList를 지운다..
+	while (wMatchedData) // Traverse the write candidates.
 	{
 		oMatchedData = pOverlappedList;
 		oMatchedDataPrev = NULL;
 		while (oMatchedData)
 		{
-			if (wMatchedData->TargetOffset >= oMatchedData->SourceOffset && wMatchedData->TargetOffset + wMatchedData->MatchedLength <= oMatchedData->SourceOffset + oMatchedData->MatchedLength) // w 영역이 o 영역 안에 완전히 포함된 경우..
+			if (wMatchedData->TargetOffset >= oMatchedData->SourceOffset && wMatchedData->TargetOffset + wMatchedData->MatchedLength <= oMatchedData->SourceOffset + oMatchedData->MatchedLength) // The write target range is fully contained in the other source range.
 			{
 				ReleaseSubItemList(wMatchedData);
 
@@ -942,7 +942,7 @@ MatachedDataType* DhDiffLib::CalculateOverLappedArea(MatachedDataType *pWriteLis
 		oMatchedDataPrev = NULL;
 		while (oMatchedData)
 		{
-			if (wMatchedData->TargetOffset <= oMatchedData->SourceOffset && wMatchedData->TargetOffset + wMatchedData->MatchedLength >= oMatchedData->SourceOffset + oMatchedData->MatchedLength) // o 영역이 w 영역 안에 완전히 포함된 경우..
+			if (wMatchedData->TargetOffset <= oMatchedData->SourceOffset && wMatchedData->TargetOffset + wMatchedData->MatchedLength >= oMatchedData->SourceOffset + oMatchedData->MatchedLength) // The other source range is fully contained in the write target range.
 			{
 				ReleaseSubItemList(oMatchedData);
 				if (oMatchedDataPrev)
@@ -959,14 +959,14 @@ MatachedDataType* DhDiffLib::CalculateOverLappedArea(MatachedDataType *pWriteLis
 				}
 
 			}
-			else if (wMatchedData->TargetOffset > oMatchedData->SourceOffset && wMatchedData->TargetOffset <= oMatchedData->SourceOffset + oMatchedData->MatchedLength) // w 영역의 start add만 o영역 안에 부분 포함된 경우.
+			else if (wMatchedData->TargetOffset > oMatchedData->SourceOffset && wMatchedData->TargetOffset <= oMatchedData->SourceOffset + oMatchedData->MatchedLength) // The write target start overlaps the other source range.
 			{
 				oMatchedData->MatchedLength = wMatchedData->TargetOffset - oMatchedData->SourceOffset;
 				pDataFragCur = oMatchedData->pDataFragHead;
 				pDataFragPrev = NULL;
 				while (pDataFragCur)
 				{
-					if (pDataFragCur->Address >= oMatchedData->TargetOffset + oMatchedData->MatchedLength)// 완전히 밖에 있는 경우..
+					if (pDataFragCur->Address >= oMatchedData->TargetOffset + oMatchedData->MatchedLength) // The fragment starts outside the truncated range.
 					{
 						oMatchedData->FragDataCnt--;
 						oMatchedData->FragDataLength -= pDataFragCur->len;
@@ -982,7 +982,7 @@ MatachedDataType* DhDiffLib::CalculateOverLappedArea(MatachedDataType *pWriteLis
 						delete pDataFragTmp->pData;
 						delete pDataFragTmp;
 					}
-					else if (pDataFragCur->Address < oMatchedData->TargetOffset + oMatchedData->MatchedLength && pDataFragCur->Address + pDataFragCur->len  > oMatchedData->TargetOffset + oMatchedData->MatchedLength) //중간에 걸쳐 있는 경우..
+					else if (pDataFragCur->Address < oMatchedData->TargetOffset + oMatchedData->MatchedLength && pDataFragCur->Address + pDataFragCur->len > oMatchedData->TargetOffset + oMatchedData->MatchedLength) // Truncate a fragment that extends past the new end.
 					{
 						oMatchedData->FragDataLength -= (pDataFragCur->Address + pDataFragCur->len - (oMatchedData->TargetOffset + oMatchedData->MatchedLength));
 						pDataFragCur->len = oMatchedData->TargetOffset + oMatchedData->MatchedLength - pDataFragCur->Address;
@@ -1014,7 +1014,7 @@ MatachedDataType* DhDiffLib::CalculateOverLappedArea(MatachedDataType *pWriteLis
 					}
 				}
 			}
-			else if (wMatchedData->TargetOffset + wMatchedData->MatchedLength >= oMatchedData->SourceOffset && wMatchedData->TargetOffset + wMatchedData->MatchedLength < oMatchedData->SourceOffset + oMatchedData->MatchedLength) // w 영역의 end add만 o영역 안에 부분 포함된 경우.
+			else if (wMatchedData->TargetOffset + wMatchedData->MatchedLength >= oMatchedData->SourceOffset && wMatchedData->TargetOffset + wMatchedData->MatchedLength < oMatchedData->SourceOffset + oMatchedData->MatchedLength) // The write target end overlaps the other source range.
 			{
 				oMatchedData->MatchedLength = oMatchedData->SourceOffset + oMatchedData->MatchedLength - (wMatchedData->TargetOffset + wMatchedData->MatchedLength);
 				oMatchedData->TargetOffset += (wMatchedData->TargetOffset + wMatchedData->MatchedLength - oMatchedData->SourceOffset);
@@ -1024,7 +1024,7 @@ MatachedDataType* DhDiffLib::CalculateOverLappedArea(MatachedDataType *pWriteLis
 				pDataFragPrev = NULL;
 				while (pDataFragCur)
 				{
-					if (pDataFragCur->Address + pDataFragCur->len <= oMatchedData->TargetOffset)// 완전히 밖에 있는 경우..
+					if (pDataFragCur->Address + pDataFragCur->len <= oMatchedData->TargetOffset) // The fragment ends before the new start.
 					{
 						oMatchedData->FragDataCnt--;
 						oMatchedData->FragDataLength -= pDataFragCur->len;
@@ -1040,13 +1040,13 @@ MatachedDataType* DhDiffLib::CalculateOverLappedArea(MatachedDataType *pWriteLis
 						delete pDataFragTmp->pData;
 						delete pDataFragTmp;
 					}
-					else if (pDataFragCur->Address < oMatchedData->TargetOffset && pDataFragCur->Address + pDataFragCur->len  > oMatchedData->TargetOffset) //중간에 걸쳐 있는 경우..
+					else if (pDataFragCur->Address < oMatchedData->TargetOffset && pDataFragCur->Address + pDataFragCur->len > oMatchedData->TargetOffset) // Trim a fragment that overlaps the new start.
 					{
 						oMatchedData->FragDataLength -= (oMatchedData->TargetOffset - pDataFragCur->Address);
 						pDataFragCur->len = pDataFragCur->Address + pDataFragCur->len - oMatchedData->TargetOffset;
-						for (i = 0; i < pDataFragCur->len; i++) //앞부분이 지워지므로 데이타를 shfit해준다..
+						for (i = 0; i < pDataFragCur->len; i++) // Move the remaining bytes to the start of the buffer.
 							pDataFragCur->pData[i] = pDataFragCur->pData[i + oMatchedData->TargetOffset - pDataFragCur->Address];
-						pDataFragCur->Address = oMatchedData->TargetOffset;  //Address 도 앞으로 옮긴다.
+						pDataFragCur->Address = oMatchedData->TargetOffset; // Update the fragment address.
 
 						pDataFragPrev = pDataFragCur;
 						pDataFragCur = pDataFragCur->pNext;
@@ -1117,7 +1117,7 @@ void DhDiffLib::SaveDiffPackageItems(int Bias)
 		pDataDiff->Address = pMatchedDataCur->TargetOffset + Bias;
 		pDataDiff->Offset = pMatchedDataCur->SourceOffset + Bias;
 		pDataDiff->Length = pMatchedDataCur->MatchedLength;
-		pDataDiff = pDataDiff + 1;  // 다음 저장영역으로 이동..sizeof(pDataDiff) byte jump..
+		pDataDiff = pDataDiff + 1; // Advance by one shift-record structure.
 		ShiftDataLen += sizeof(DataShiftSaveType);
 		pMatchedDataCur = pMatchedDataCur->pNext;
 		PullShifDataCnt++;
@@ -1134,7 +1134,7 @@ void DhDiffLib::SaveDiffPackageItems(int Bias)
 		pDataDiff->Address = pMatchedDataCur->TargetOffset + Bias;
 		pDataDiff->Offset = pMatchedDataCur->SourceOffset + Bias;
 		pDataDiff->Length = pMatchedDataCur->MatchedLength;
-		pDataDiff = pDataDiff + 1;  // 다음 저장영역으로 이동..6 byte jump..
+		pDataDiff = pDataDiff + 1; // Advance by one shift-record structure.
 		ShiftDataLen += sizeof(DataShiftSaveType);
 		pMatchedDataCur = pMatchedDataCur->pNext;
 		PushShifDataCnt++;
@@ -1178,7 +1178,7 @@ void DhDiffLib::SaveUpdatePackageItems(int Bias)
 
 
 	pMatchedDataCur = pMatchedItemArrStayList;
-	if (pMatchedDataCur == NULL) //일치되는게 하나도 없을 경우..
+	if (pMatchedDataCur == NULL) // No match records were found; create an empty sentinel.
 	{
 		pMatchedDataCur = new MatachedDataType;
 		pMatchedDataCur->pNext = NULL;
@@ -1191,9 +1191,9 @@ void DhDiffLib::SaveUpdatePackageItems(int Bias)
 
 	while (pMatchedDataCur)
 	{
-		if (pMatchedDataCur->TargetOffset - StartAdd > 0)	//matched 데이타 같의 공백이 있고..
+		if (pMatchedDataCur->TargetOffset - StartAdd > 0) // Unmatched target data precedes the next match.
 		{
-			if (pDataFragPrev && (StartAdd - (pDataFragPrev->Address - Bias + pDataFragPrev->Length) <= FRAG_DATA_HEAD_LEN)) //이전 frag 데이타 마지막 주소와 공백 주소의 거리가 Frag Data Header 이하이면, 합친다.
+			if (pDataFragPrev && (StartAdd - (pDataFragPrev->Address - Bias + pDataFragPrev->Length) <= FRAG_DATA_HEAD_LEN)) // Merge fragments when the gap is no larger than a fragment header.
 			{
 				copy_len = pMatchedDataCur->TargetOffset + Bias - pDataFragPrev->Address - pDataFragPrev->Length;
 				memcpy(pDataFragPrev->DataArr+ pDataFragPrev->Length, pNewBinBuf + pDataFragPrev->Address - Bias + pDataFragPrev->Length, copy_len);
@@ -1235,11 +1235,11 @@ void DhDiffLib::SaveUpdatePackageItems(int Bias)
 			pDataFrag = (DataFragSaveType*)(pDataFrag->DataArr + pDataFrag->Length);
 		}
 
-		if (pMatchedDataCur->pNext == NULL)//마지막 아이템이면..
+		if (pMatchedDataCur->pNext == NULL) // Append any remaining target data after the final match.
 		{
 			if (StartAdd < newbin_len)
 			{
-				if (pDataFragPrev && (StartAdd - (pDataFragPrev->Address - Bias + pDataFragPrev->Length) <= FRAG_DATA_HEAD_LEN)) //이전 frag데이타와 gap 간격이 좁으면.. 합친다..
+				if (pDataFragPrev && (StartAdd - (pDataFragPrev->Address - Bias + pDataFragPrev->Length) <= FRAG_DATA_HEAD_LEN)) // Merge the trailing data when the gap is no larger than a fragment header.
 				{
 					copy_len = newbin_len - StartAdd;
 					memcpy(pDataFragPrev->DataArr + pDataFragPrev->Length, pNewBinBuf + +StartAdd, copy_len);
@@ -1288,9 +1288,9 @@ void DhDiffLib::CalculateScoreAndSelectMaxScore(MatachedDataType* pMatchedData)
 			pMatchedData->Score = CalCulateScoreItem(pMatchedData);
 			pMatchedDataCompare->Score = CalCulateScoreItem(pMatchedDataCompare);
 
-			if (pMatchedData->Score <pMatchedDataCompare->Score) //sub 가 main 보다 클 경우.. main으로 복사하고 sub를 delete
+			if (pMatchedData->Score < pMatchedDataCompare->Score) // Promote the higher-scoring subitem to the main item.
 			{
-				while (pMatchedData->pSub != pMatchedDataCompare)////이전에 main 보다 작았던 sub는 지운다..
+				while (pMatchedData->pSub != pMatchedDataCompare) // Remove subitems preceding the selected candidate.
 				{
 					pMatchedDataTemp = pMatchedData->pSub;
 					pMatchedData->pSub = pMatchedData->pSub->pSub;
@@ -1305,7 +1305,7 @@ void DhDiffLib::CalculateScoreAndSelectMaxScore(MatachedDataType* pMatchedData)
 					delete pMatchedDataTemp;
 					pMatchedData->SubItemCnt--;
 				}
-				//main branch 에 복사하고 compared item은 지운다..
+				// Keep the main branch and discard the compared item.
 				Temp = *pMatchedData;
 				*pMatchedData = *pMatchedDataCompare;
 				pDataFragCur = Temp.pDataFragHead;
@@ -1318,16 +1318,16 @@ void DhDiffLib::CalculateScoreAndSelectMaxScore(MatachedDataType* pMatchedData)
 				}
 				delete pMatchedDataCompare;
 
-				//SubItemCnt 는 유지한다..
+				// Update the number of remaining subitems.
 				pMatchedData->SubItemCnt = Temp.SubItemCnt - 1;
-				pMatchedDataCompare = pMatchedData->pSub; //다음 비교는 main 의 sub와..
+				pMatchedDataCompare = pMatchedData->pSub; // Compare the main item with its next subitem.
 				pPrevData = pMatchedData;
 			}
-			else if (pMatchedData->Score > pMatchedDataCompare->Score) // main 이 클 경우..
+			else if (pMatchedData->Score > pMatchedDataCompare->Score) // The main item has the higher score.
 			{
 				pMatchedDataTemp = pMatchedDataCompare;
 				pPrevData->pSub = pMatchedDataCompare->pSub;
-				pMatchedDataCompare = pMatchedDataCompare->pSub; //다음 sub와 비교 한다..
+				pMatchedDataCompare = pMatchedDataCompare->pSub; // Advance to the next subitem.
 
 				pDataFragCur = pMatchedDataTemp->pDataFragHead;
 				while (pDataFragCur)
@@ -1337,12 +1337,12 @@ void DhDiffLib::CalculateScoreAndSelectMaxScore(MatachedDataType* pMatchedData)
 					delete pDataFragTmp->pData;
 					delete pDataFragTmp;
 				}
-				delete pMatchedDataTemp;  //비교했던 놈은 지운다..
+				delete pMatchedDataTemp; // Delete the discarded subitem.
 				pMatchedData->SubItemCnt--;
 			}
-			else //같을 경우..
+			else // Scores are equal.
 			{
-				if (abs(pMatchedDataCompare->TargetOffset - pMatchedDataCompare->SourceOffset) < abs(pMatchedData->TargetOffset - pMatchedData->SourceOffset)) //거리가 가까운 것을 취한다..
+				if (abs(pMatchedDataCompare->TargetOffset - pMatchedDataCompare->SourceOffset) < abs(pMatchedData->TargetOffset - pMatchedData->SourceOffset)) // Prefer the candidate with the smaller source-to-target distance.
 				{
 					Temp = *pMatchedData;
 					Temp2 = *pMatchedDataCompare;
@@ -1350,10 +1350,10 @@ void DhDiffLib::CalculateScoreAndSelectMaxScore(MatachedDataType* pMatchedData)
 					pMatchedData->pSub = Temp.pSub;
 					pMatchedData->SubItemCnt = Temp.SubItemCnt;
 					*pMatchedDataCompare = Temp;
-					pMatchedDataCompare->pSub = Temp2.pSub; //psub 는 유지해야 한다.. 바뀌면 무한 루프에 빠짐...
+					pMatchedDataCompare->pSub = Temp2.pSub; // Preserve the subitem chain while swapping candidates.
 				}
 				pPrevData = pMatchedDataCompare;
-				pMatchedDataCompare = pMatchedDataCompare->pSub; //다음 sub와 비교 한다..
+				pMatchedDataCompare = pMatchedDataCompare->pSub; // Advance to the next subitem.
 			}
 		}
 	}
@@ -1785,7 +1785,7 @@ void DhDiffLib::offtout(off_t x, u_char *buf)
 
 void DhDiffLib::bsdiff_find(void(__cdecl *progressfunc)(int percent))
 {
-	int i; //s1과 s2를 비교할 때 서로 같은 문자열의 개수를 저장할 변수
+	int i; // Offset within the candidate match.
 	unsigned int fragDataCnt = 0;
 	unsigned int fragDataTotalLength = 0;
 	unsigned int fragdatalen = 0;
@@ -1935,7 +1935,7 @@ void DhDiffLib::bsdiff_find(void(__cdecl *progressfunc)(int percent))
 				{
 					if (pNewBinBuf[lastscan + i] != pBaseBinBuf[lastpos + i])
 					{
-						//중간에 다른 Frag 데이타 저장하기..
+						// Start a fragment range for the differing bytes.
 						if (DataFragOneByteListHead == NULL)
 						{
 							DataFragOneByteListHead = new DataFragLinkType;
@@ -1950,7 +1950,7 @@ void DhDiffLib::bsdiff_find(void(__cdecl *progressfunc)(int percent))
 							fragDataCnt++;
 							fragDataTotalLength++;
 						}
-						else if (DataFragOneByteListCur->Address + DataFragOneByteListCur->len + MINIMUM_DISTANCE_FRAG_DATA <= lastscan + i) //연결되어 있지 않으면..
+						else if (DataFragOneByteListCur->Address + DataFragOneByteListCur->len + MINIMUM_DISTANCE_FRAG_DATA <= lastscan + i) // Start a new range when the gap justifies a separate fragment.
 						{
 							DataFragOneByteListPrev = DataFragOneByteListCur;
 							DataFragOneByteListCur->pNext = new DataFragLinkType;
@@ -1964,7 +1964,7 @@ void DhDiffLib::bsdiff_find(void(__cdecl *progressfunc)(int percent))
 							fragDataCnt++;
 							fragDataTotalLength++;
 						}
-						else //연결되어 있는 경우..
+						else // Extend the current range across a short gap.
 						{
 							fragdatalen = lastscan + i - (DataFragOneByteListCur->Address + DataFragOneByteListCur->len) + 1;
 							DataFragOneByteListCur->pData = (unsigned char*)realloc(DataFragOneByteListCur->pData, DataFragOneByteListCur->len + fragdatalen);
@@ -1986,7 +1986,7 @@ void DhDiffLib::bsdiff_find(void(__cdecl *progressfunc)(int percent))
 
 				MatchedData.Score = CalCulateScoreItem(&MatchedData);
 
-				if (MatchedData.Score > 0)//All Defag로 할지 Matched 데이타를 쓸지 결정하고, Defag데이타를 정리한다.	//	if (MatchedData.MatchedLength > BASE_IMG_WINDOW_SIZE + MAX_MISMATCH_CNT)//
+				if (MatchedData.Score > 0) // Keep matches that reduce the encoded package size.
 				{
 					if (MatchedData.TargetOffset < MatchedData.SourceOffset)
 					{
