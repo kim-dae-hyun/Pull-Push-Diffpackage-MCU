@@ -1,0 +1,147 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<Project ToolsVersion="4.0" xmlns="http://schemas.microsoft.com/developer/msbuild/2003">
+  <ItemGroup>
+    <Filter Include="Source Files">
+      <UniqueIdentifier>{4FC737F1-C7A5-4376-A066-2A32D752A2FF}</UniqueIdentifier>
+      <Extensions>cpp;c;cc;cxx;def;odl;idl;hpj;bat;asm;asmx</Extensions>
+    </Filter>
+    <Filter Include="Header Files">
+      <UniqueIdentifier>{93995380-89BD-4b04-88EB-625FBE52EBFB}</UniqueIdentifier>
+      <Extensions>h;hh;hpp;hxx;hm;inl;inc;xsd</Extensions>
+    </Filter>
+    <Filter Include="Resource Files">
+      <UniqueIdentifier>{67DA6AB6-F800-4c08-8B7A-83BB121AAD01}</UniqueIdentifier>
+      <Extensions>rc;ico;cur;bmp;dlg;rc2;rct;bin;rgs;gif;jpg;jpeg;jpe;resx;tiff;tif;png;wav;mfcribbon-ms</Extensions>
+    </Filter>
+    <Filter Include="LZ4">
+      <UniqueIdentifier>{d5a6a2c0-9e07-4046-8206-84d1c5bdc465}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="DhDiffLib">
+      <UniqueIdentifier>{5d0c58bf-f512-46a6-accc-2a83a637ca02}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="bzlib">
+      <UniqueIdentifier>{d9a01d5e-56bb-4b03-a24f-9c5a70a7205b}</UniqueIdentifier>
+    </Filter>
+  </ItemGroup>
+  <ItemGroup>
+    <Text Include="ReadMe.txt" />
+  </ItemGroup>
+  <ItemGroup>
+    <ClInclude Include="DhDiffGenerator.h">
+      <Filter>Header Files</Filter>
+    </ClInclude>
+    <ClInclude Include="DhDiffGeneratorDlg.h">
+      <Filter>Header Files</Filter>
+    </ClInclude>
+    <ClInclude Include="stdafx.h">
+      <Filter>Header Files</Filter>
+    </ClInclude>
+    <ClInclude Include="targetver.h">
+      <Filter>Header Files</Filter>
+    </ClInclude>
+    <ClInclude Include="Resource.h">
+      <Filter>Header Files</Filter>
+    </ClInclude>
+    <ClInclude Include="CRCLib.h">
+      <Filter>Header Files</Filter>
+    </ClInclude>
+    <ClInclude Include="HexEdit.h">
+      <Filter>Header Files</Filter>
+    </ClInclude>
+    <ClInclude Include="lz4\xxhash.h">
+      <Filter>LZ4</Filter>
+    </ClInclude>
+    <ClInclude Include="lz4\lz4_stream.h">
+      <Filter>LZ4</Filter>
+    </ClInclude>
+    <ClInclude Include="lz4\lz4.h">
+      <Filter>LZ4</Filter>
+    </ClInclude>
+    <ClInclude Include="lz4\lz4_custom_api.h">
+      <Filter>LZ4</Filter>
+    </ClInclude>
+    <ClInclude Include="bzlib\bzlib_private.h">
+      <Filter>bzlib</Filter>
+    </ClInclude>
+    <ClInclude Include="bzlib\bzlib.h">
+      <Filter>bzlib</Filter>
+    </ClInclude>
+    <ClInclude Include="DhDiffLib\DhDiffLib.h">
+      <Filter>DhDiffLib</Filter>
+    </ClInclude>
+    <ClInclude Include="FotaAddressDef.h">
+      <Filter>Header Files</Filter>
+    </ClInclude>
+    <ClInclude Include="tinyxml2.h">
+      <Filter>Header Files</Filter>
+    </ClInclude>
+  </ItemGroup>
+  <ItemGroup>
+    <ClCompile Include="DhDiffGenerator.cpp">
+      <Filter>Source Files</Filter>
+    </ClCompile>
+    <ClCompile Include="DhDiffGeneratorDlg.cpp">
+      <Filter>Source Files</Filter>
+    </ClCompile>
+    <ClCompile Include="stdafx.cpp">
+      <Filter>Source Files</Filter>
+    </ClCompile>
+    <ClCompile Include="CRCLib.cpp">
+      <Filter>Source Files</Filter>
+    </ClCompile>
+    <ClCompile Include="HexEdit.cpp">
+      <Filter>Source Files</Filter>
+    </ClCompile>
+    <ClCompile Include="lz4\xxhash.c">
+      <Filter>LZ4</Filter>
+    </ClCompile>
+    <ClCompile Include="lz4\lz4_stream.c">
+      <Filter>LZ4</Filter>
+    </ClCompile>
+    <ClCompile Include="lz4\lz4.c">
+      <Filter>LZ4</Filter>
+    </ClCompile>
+    <ClCompile Include="lz4\lz4_custom_api.c">
+      <Filter>LZ4</Filter>
+    </ClCompile>
+    <ClCompile Include="bzlib\compress.c">
+      <Filter>bzlib</Filter>
+    </ClCompile>
+    <ClCompile Include="bzlib\decompress.c">
+      <Filter>bzlib</Filter>
+    </ClCompile>
+    <ClCompile Include="bzlib\blocksort.c">
+      <Filter>bzlib</Filter>
+    </ClCompile>
+    <ClCompile Include="bzlib\bzlib.c">
+      <Filter>bzlib</Filter>
+    </ClCompile>
+    <ClCompile Include="bzlib\randtable.c">
+      <Filter>bzlib</Filter>
+    </ClCompile>
+    <ClCompile Include="bzlib\crctable.c">
+      <Filter>bzlib</Filter>
+    </ClCompile>
+    <ClCompile Include="bzlib\huffman.c">
+      <Filter>bzlib</Filter>
+    </ClCompile>
+    <ClCompile Include="DhDiffLib\DhDiffLib.cpp">
+      <Filter>DhDiffLib</Filter>
+    </ClCompile>
+  </ItemGroup>
+  <ItemGroup>
+    <ResourceCompile Include="DhDiffGenerator.rc">
+      <Filter>Resource Files</Filter>
+    </ResourceCompile>
+  </ItemGroup>
+  <ItemGroup>
+    <None Include="res\DhDiffGenerator.rc2">
+      <Filter>Resource Files</Filter>
+    </None>
+  </ItemGroup>
+  <ItemGroup>
+    <Image Include="res\DhDiffGenerator.ico">
+      <Filter>Resource Files</Filter>
+    </Image>
+  </ItemGroup>
+</Project>

@@ -1,0 +1,51 @@
+﻿
+Microsoft Visual Studio Solution File, Format Version 12.00
+# Visual Studio 15
+VisualStudioVersion = 15.0.26730.10
+MinimumVisualStudioVersion = 10.0.40219.1
+Project("{8BC9CEB8-8B4A-11D0-8D11-00A0C91BC942}") = "DhDiffGenerator", "DhDiffGenerator\DhDiffGenerator.vcxproj", "{F745B3A1-C41B-4F1C-9607-92594224EA5E}"
+EndProject
+Project("{8BC9CEB8-8B4A-11D0-8D11-00A0C91BC942}") = "MSP430BootAppMerger", "..\MSP430BootAppMerger\MSP430BootAppMerger\MSP430BootAppMerger.vcxproj", "{3B7D0317-508D-4F1F-AF14-8CCA2C6AC5C3}"
+EndProject
+Project("{8BC9CEB8-8B4A-11D0-8D11-00A0C91BC942}") = "MSP430FotaImageVerifier", "..\MSP430FotaImageVerifier\MSP430FotaImageVerifier\MSP430FotaImageVerifier.vcxproj", "{9BDA84D7-48FD-45E4-ACC5-58B3778D591C}"
+EndProject
+Global
+	GlobalSection(SolutionConfigurationPlatforms) = preSolution
+		Debug|x64 = Debug|x64
+		Debug|x86 = Debug|x86
+		Release|x64 = Release|x64
+		Release|x86 = Release|x86
+	EndGlobalSection
+	GlobalSection(ProjectConfigurationPlatforms) = postSolution
+		{F745B3A1-C41B-4F1C-9607-92594224EA5E}.Debug|x64.ActiveCfg = Debug|x64
+		{F745B3A1-C41B-4F1C-9607-92594224EA5E}.Debug|x64.Build.0 = Debug|x64
+		{F745B3A1-C41B-4F1C-9607-92594224EA5E}.Debug|x86.ActiveCfg = Debug|Win32
+		{F745B3A1-C41B-4F1C-9607-92594224EA5E}.Debug|x86.Build.0 = Debug|Win32
+		{F745B3A1-C41B-4F1C-9607-92594224EA5E}.Release|x64.ActiveCfg = Release|x64
+		{F745B3A1-C41B-4F1C-9607-92594224EA5E}.Release|x64.Build.0 = Release|x64
+		{F745B3A1-C41B-4F1C-9607-92594224EA5E}.Release|x86.ActiveCfg = Release|Win32
+		{F745B3A1-C41B-4F1C-9607-92594224EA5E}.Release|x86.Build.0 = Release|Win32
+		{3B7D0317-508D-4F1F-AF14-8CCA2C6AC5C3}.Debug|x64.ActiveCfg = Debug|x64
+		{3B7D0317-508D-4F1F-AF14-8CCA2C6AC5C3}.Debug|x64.Build.0 = Debug|x64
+		{3B7D0317-508D-4F1F-AF14-8CCA2C6AC5C3}.Debug|x86.ActiveCfg = Debug|Win32
+		{3B7D0317-508D-4F1F-AF14-8CCA2C6AC5C3}.Debug|x86.Build.0 = Debug|Win32
+		{3B7D0317-508D-4F1F-AF14-8CCA2C6AC5C3}.Release|x64.ActiveCfg = Release|x64
+		{3B7D0317-508D-4F1F-AF14-8CCA2C6AC5C3}.Release|x64.Build.0 = Release|x64
+		{3B7D0317-508D-4F1F-AF14-8CCA2C6AC5C3}.Release|x86.ActiveCfg = Release|Win32
+		{3B7D0317-508D-4F1F-AF14-8CCA2C6AC5C3}.Release|x86.Build.0 = Release|Win32
+		{9BDA84D7-48FD-45E4-ACC5-58B3778D591C}.Debug|x64.ActiveCfg = Debug|x64
+		{9BDA84D7-48FD-45E4-ACC5-58B3778D591C}.Debug|x64.Build.0 = Debug|x64
+		{9BDA84D7-48FD-45E4-ACC5-58B3778D591C}.Debug|x86.ActiveCfg = Debug|Win32
+		{9BDA84D7-48FD-45E4-ACC5-58B3778D591C}.Debug|x86.Build.0 = Debug|Win32
+		{9BDA84D7-48FD-45E4-ACC5-58B3778D591C}.Release|x64.ActiveCfg = Release|x64
+		{9BDA84D7-48FD-45E4-ACC5-58B3778D591C}.Release|x64.Build.0 = Release|x64
+		{9BDA84D7-48FD-45E4-ACC5-58B3778D591C}.Release|x86.ActiveCfg = Release|Win32
+		{9BDA84D7-48FD-45E4-ACC5-58B3778D591C}.Release|x86.Build.0 = Release|Win32
+	EndGlobalSection
+	GlobalSection(SolutionProperties) = preSolution
+		HideSolutionNode = FALSE
+	EndGlobalSection
+	GlobalSection(ExtensibilityGlobals) = postSolution
+		SolutionGuid = {76F6503D-0712-4487-A0CB-0E156492209A}
+	EndGlobalSection
+EndGlobal
